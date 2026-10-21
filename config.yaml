@@ -1,0 +1,52 @@
+# Réglages de l'agent de prospection
+
+# Note minimale (0-10) pour qu'une opportunité apparaisse dans le récapitulatif
+score_minimum: 6
+
+# Mots-clés utilisés pour la recherche web
+mots_cles:
+  - automatisation
+  - agent IA
+  - intégration IA
+  - n8n
+  - Make
+  - Zapier
+  - no-code
+  - chatbot
+  - Voiceflow
+  - assistant IA
+  - intégration API OpenAI / Claude
+  - tableau de bord
+  - dashboard
+  - structuration de données
+  - workflow automation
+  - AI agent
+
+# Recherche web par Claude (posts LinkedIn publics, Malt, Codeur, Free-Work, etc.)
+recherche_web:
+  actif: true
+  # Sites à explorer en priorité
+  sites:
+    - linkedin.com
+    - malt.fr
+    - codeur.com
+    - free-work.com
+    - comeup.com
+    - welcometothejungle.com
+    - upwork.com
+
+# Lecture de ta boîte mail (alertes emploi LinkedIn, propositions de projets Malt, etc.)
+emails:
+  actif: true
+  serveur_imap: imap.gmail.com
+  expediteurs:
+    - jobalerts-noreply@linkedin.com
+    - jobs-listings@linkedin.com
+    - malt.fr
+    - codeur.com
+    - free-work.com
+  jours: 2  # lit les e-mails des N derniers jours
+
+# Flux RSS (facultatif). Ajoute ici les flux de recherche des plateformes qui en proposent.
+flux_rss: []
+  # - https://exemple.com/missions.rss

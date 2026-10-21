@@ -1,0 +1,31 @@
+name: Prospection quotidienne
+
+on:
+  schedule:
+    - cron: "37 6 * * 1-5"  # du lundi au vendredi, ~8h40 heure de Paris (UTC)
+  workflow_dispatch: {}      # bouton « Run workflow » pour lancer à la main
+
+permissions:
+  contents: write
+
+jobs:
+  prospection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python agent.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EMAIL_ADRESSE: ${{ secrets.EMAIL_ADRESSE }}
+          EMAIL_MOT_DE_PASSE_APP: ${{ secrets.EMAIL_MOT_DE_PASSE_APP }}
+      # Mémorise les annonces déjà traitées pour ne pas les reproposer
+      - run: |
+          git config user.name "agent-prospection"
+          git config user.email "agent-prospection@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Prospection du $(date +%F)"
+          git push
