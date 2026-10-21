@@ -245,7 +245,15 @@ def cle(url: str, texte: str) -> str:
     return hashlib.sha256((url or texte[:200]).strip().lower().encode()).hexdigest()[:16]
 
 
+def nettoyer_secrets() -> None:
+    """Retire espaces et retours à la ligne glissés lors d'un copier-coller (fréquent sur iPad)."""
+    for nom in ("CLAUDE_CODE_OAUTH_TOKEN", "EMAIL_ADRESSE", "EMAIL_MOT_DE_PASSE_APP"):
+        if os.environ.get(nom):
+            os.environ[nom] = "".join(os.environ[nom].split())
+
+
 def main() -> None:
+    nettoyer_secrets()
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
     profil = (ROOT / "profil.md").read_text()
     deja_vus = set(json.loads(SEEN_FILE.read_text())) if SEEN_FILE.exists() else set()
