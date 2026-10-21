@@ -74,6 +74,7 @@ def claude(prompt: str, schema: type[BaseModel], system: Optional[str] = None,
 class Opportunite(BaseModel):
     titre: str
     entreprise: str
+    categorie: Literal["mission", "recrutement"]
     plateforme: str
     url: str
     resume_besoin: str
@@ -105,16 +106,19 @@ def recherche_web(cfg: dict) -> List[dict]:
     """Claude cherche sur le web les annonces et posts récents (sans scraping de LinkedIn)."""
     rw = cfg["recherche_web"]
     prompt = (
-        f"Nous sommes le {date.today().isoformat()}. Trouve les annonces de mission, offres freelance "
-        "et posts publics publiés ces 7 derniers jours où une entreprise ou une personne cherche "
-        "quelqu'un pour de l'automatisation de processus ou l'intégration d'agents IA "
-        f"(mots-clés : {', '.join(cfg['mots_cles'])}). "
+        f"Nous sommes le {date.today().isoformat()}. Cible : TPE et PME françaises (moins de 250 salariés). "
+        "Trouve les annonces et posts publics publiés ces 7 derniers jours, de deux types :\n"
+        "A) Missions freelance ou besoins exprimés en automatisation de processus, intégration d'IA, "
+        f"chatbots ou dashboards (mots-clés : {', '.join(cfg['mots_cles'])}).\n"
+        "B) Offres d'emploi de Data Analyst, Business Analyst, chargé de reporting / BI ou profil "
+        "automatisation en alternance, stage, CDD ou CDI, publiées par des TPE/PME "
+        f"(mots-clés : {', '.join(cfg['mots_cles_recrutement'])}). Ces entreprises ont un besoin data "
+        "et pourraient être intéressées par des missions ponctuelles à la place ou en complément.\n"
         f"Cherche en priorité sur : {', '.join(rw['sites'])}. "
-        "Priorité à la France et aux entreprises francophones (TPE/PME) : fais d'abord des recherches en "
-        "français (posts LinkedIn, Malt, Codeur, Free-Work, ComeUp), puis complète en anglais "
-        "seulement s'il reste de la place. Ne garde que les besoins réels et récents "
-        "(pas d'articles, pas de formations, pas de profils de freelances qui se présentent). "
-        "Donne l'URL exacte de chaque annonce ou post. Fais au maximum 15 recherches."
+        "Fais les recherches en français, en France. Écarte les grands groupes, les cabinets de "
+        "recrutement et les ESN, ainsi que les articles, formations et profils de freelances. "
+        "Donne l'URL exacte de chaque annonce ou post et le nom de l'entreprise si visible. "
+        "Fais au maximum 20 recherches, réparties entre les types A et B."
     )
     try:
         resultat = claude(prompt, ResultatRecherche, outils="WebSearch", modele=cfg.get("modele"))
@@ -181,10 +185,19 @@ Voici son profil :
 Pour chaque contenu reçu (annonce, post, e-mail d'alerte pouvant contenir plusieurs offres) :
 1. Identifie chaque opportunité distincte. Ignore ce qui n'est pas un besoin réel (publicités, newsletters,
    CDI si le profil les exclut, freelances qui se présentent eux-mêmes).
-2. Donne une note de 0 à 10 : adéquation avec le profil, clarté du besoin, chance de décrocher la mission.
-3. Rédige le message que le freelance enverra, en français sauf si l'annonce est dans une autre langue :
+2. Classe-la : « mission » (besoin freelance ou projet) ou « recrutement » (offre d'emploi salarié,
+   d'alternance ou de stage, notamment Data / Business Analyst, BI, reporting, automatisation).
+3. Donne une note de 0 à 10 : adéquation avec le profil, clarté du besoin, chance de décrocher une mission.
+   La cible est la TPE/PME française : note au maximum 4 les grands groupes, cabinets de recrutement et ESN,
+   et baisse la note des annonces étrangères. Ne pénalise pas un outil absent du profil s'il est proche
+   de ceux maîtrisés (ex. n8n par rapport à Make/Zapier).
+4. Rédige le message que le freelance enverra, en français sauf si l'annonce est dans une autre langue :
    - commence par le besoin précis de l'entreprise (montre que l'annonce a été lue) ;
-   - propose 2 ou 3 idées concrètes d'automatisation adaptées à leur cas ;
+   - catégorie « recrutement » : ne postule pas au poste. Explique qu'en attendant de recruter, ou en
+     complément de la personne recrutée, tu peux prendre en charge des missions ponctuelles sur les sujets
+     de l'annonce (tableaux de bord, nettoyage de données, automatisation du reporting…) et les aider au
+     quotidien, sans engagement de long terme. Reste humble et respectueux du recrutement en cours ;
+   - propose 2 ou 3 idées concrètes adaptées à leur cas ;
    - si possible, chiffre le gain en heures gagnées (en estimation prudente, présentée comme telle) ;
    - cite une expérience pertinente du profil si elle existe (n'invente jamais de références) ;
    - précise de façon naturelle que ce message a été repéré et préparé par son agent IA puis relu par lui,
@@ -208,7 +221,7 @@ def generer_html(opps: List[Opportunite]) -> str:
         e = html.escape
         cartes.append(f"""
 <div style="border:1px solid #ddd;border-radius:10px;padding:16px;margin:16px 0">
-  <div style="font-size:13px;color:#666">{e(o.plateforme)} · {e(o.type_contact)} · <b>{o.score}/10</b></div>
+  <div style="font-size:13px;color:#666">{e(o.plateforme)} · {e(o.categorie)} · {e(o.type_contact)} · <b>{o.score}/10</b></div>
   <h3 style="margin:6px 0">{e(o.titre)} — {e(o.entreprise)}</h3>
   <p style="margin:4px 0"><b>Besoin :</b> {e(o.resume_besoin)}</p>
   <p style="margin:4px 0;color:#555"><i>{e(o.raison_score)}</i></p>

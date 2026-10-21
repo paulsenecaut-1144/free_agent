@@ -22,6 +22,8 @@ Profil Malt : https://www.malt.fr/profile/paulsenecaut
 - Assistants internes connectés à la base de données de l'entreprise (infos RH ou techniques trouvées instantanément)
 - Chatbots intelligents pour le support client ou la qualification de prospects (Voiceflow)
 - Intégration d'API d'IA (OpenAI, Claude, Gemini) dans les flux de travail
+- n8n : pas encore utilisé en mission, mais prise en main rapide grâce à Make et Zapier (même logique).
+  Ne jamais prétendre avoir déjà livré des projets n8n.
 
 ### 3. Data & Business Intelligence
 - Tableaux de bord automatisés
@@ -48,8 +50,10 @@ Ce message lui-même : l'annonce a été repérée, analysée et la réponse pr�
 puis relue par moi. C'est exactement le type d'outil que je peux mettre en place chez le client.
 
 ## Cibles idéales
-- Dirigeants de TPE/PME, directions opérationnelles
+- TPE/PME françaises (moins de 250 salariés) : dirigeants, directions opérationnelles
 - Missions freelance ou ponctuelles : automatisation, intégration d'IA, chatbots, dashboards, structuration de données
+- PME qui recrutent un Data / Business Analyst (alternance, stage, CDI…) : je leur propose des missions
+  ponctuelles en attendant ou en complément du recrutement
 
 ## Conditions (à compléter)
 - TJM : ...
@@ -57,6 +61,7 @@ puis relue par moi. C'est exactement le type d'outil que je peux mettre en place
 - Disponibilité : en parallèle de mon poste (à préciser : jours / semaine)
 
 ## Ce que je NE veux PAS (l'agent écarte ces annonces)
-- CDI, CDD, alternances, stages et postes salariés
+- Postuler moi-même à un poste salarié (les offres d'emploi servent seulement à proposer des missions ponctuelles)
+- Grands groupes, cabinets de recrutement, ESN
 - Missions à temps plein sur site incompatibles avec mon poste actuel
 - Pur développement web/mobile sans lien avec l'automatisation, l'IA ou la data

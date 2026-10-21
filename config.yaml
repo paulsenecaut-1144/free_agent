@@ -25,6 +25,16 @@ mots_cles:
   - workflow automation
   - AI agent
 
+# Offres d'emploi (alternance, stage, CDI…) auxquelles l'agent répond en proposant des missions ponctuelles
+mots_cles_recrutement:
+  - data analyst alternance
+  - data analyst stage
+  - business analyst PME
+  - chargé de reporting
+  - analyste BI
+  - Power BI
+  - assistant automatisation no-code
+
 # Recherche web par Claude (posts LinkedIn publics, Malt, Codeur, Free-Work, etc.)
 recherche_web:
   actif: true
@@ -36,7 +46,9 @@ recherche_web:
     - free-work.com
     - comeup.com
     - welcometothejungle.com
-    - upwork.com
+    - hellowork.com
+    - indeed.fr
+    - jobteaser.com
 
 # Lecture de ta boîte mail (alertes emploi LinkedIn, propositions de projets Malt, etc.)
 emails:
