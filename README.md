@@ -18,7 +18,8 @@ Ouvre `profil.md` et colle le contenu de ton profil Malt : compétences, projets
 Crée un dépôt **privé** sur github.com et dépose-y tous ces fichiers.
 
 ### 3. Obtenir les clés
-- **Clé API Claude** : sur https://platform.claude.com → API Keys.
+- **Jeton de ton abonnement Claude** (aucun coût supplémentaire) : sur ton ordinateur, installe Claude Code
+  (`npm install -g @anthropic-ai/claude-code`) puis lance `claude setup-token`. Connecte-toi et copie le jeton affiché.
 - **Mot de passe d'application Gmail** : Compte Google → Sécurité → Validation en 2 étapes → *Mots de passe des applications*. Ne mets pas ton vrai mot de passe.
 
 ### 4. Ajouter les secrets dans GitHub
@@ -26,7 +27,7 @@ Dépôt → Settings → Secrets and variables → Actions → *New repository s
 
 | Nom | Valeur |
 |---|---|
-| `ANTHROPIC_API_KEY` | ta clé Claude |
+| `CLAUDE_CODE_OAUTH_TOKEN` | le jeton de `claude setup-token` |
 | `EMAIL_ADRESSE` | ton adresse Gmail |
 | `EMAIL_MOT_DE_PASSE_APP` | le mot de passe d'application |
 
@@ -42,11 +43,13 @@ Tout se règle dans `config.yaml` : note minimale, mots-clés, sites, expéditeu
 Les récapitulatifs sont aussi archivés dans `data/recaps/`.
 
 ## Coût
-Environ 0,50 € à 2 € par jour d'API Claude, selon le nombre d'annonces. GitHub Actions est gratuit pour cet usage.
+Gratuit en plus de ton abonnement Claude : l'agent utilise ton quota d'abonnement (une exécution par jour).
+Pour l'économiser, mets `modele: "sonnet"` dans `config.yaml`. GitHub Actions est gratuit pour cet usage.
 
 ## Lancer en local (facultatif)
 ```bash
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY=... EMAIL_ADRESSE=... EMAIL_MOT_DE_PASSE_APP=...
+npm install -g @anthropic-ai/claude-code   # puis `claude` une fois pour te connecter
+export EMAIL_ADRESSE=... EMAIL_MOT_DE_PASSE_APP=...
 python agent.py
 ```

@@ -1,5 +1,8 @@
 # Réglages de l'agent de prospection
 
+# Modèle Claude utilisé (vide = modèle par défaut de ton abonnement ; ex. "sonnet" pour économiser ton quota)
+modele: ""
+
 # Note minimale (0-10) pour qu'une opportunité apparaisse dans le récapitulatif
 score_minimum: 6
 

@@ -3,6 +3,9 @@ aux agents IA, les note, rédige une réponse et t'envoie un récapitulatif à v
 
 Étapes : collecte (recherche web, e-mails, RSS) -> analyse par Claude -> récapitulatif HTML par e-mail.
 Rien n'est envoyé aux entreprises : tu valides et tu envoies toi-même chaque message.
+
+Claude est appelé via Claude Code en mode non interactif (`claude -p`), authentifié avec ton
+abonnement Claude (CLAUDE_CODE_OAUTH_TOKEN) : pas de facturation à l'usage de l'API.
 """
 
 import email
@@ -12,6 +15,7 @@ import imaplib
 import json
 import os
 import smtplib
+import subprocess
 import sys
 from datetime import date, datetime, timedelta
 from email.header import decode_header, make_header
@@ -19,7 +23,6 @@ from email.mime.text import MIMEText
 from pathlib import Path
 from typing import List, Literal, Optional
 
-import anthropic
 import feedparser
 import yaml
 from pydantic import BaseModel
@@ -27,9 +30,35 @@ from pydantic import BaseModel
 ROOT = Path(__file__).parent
 SEEN_FILE = ROOT / "data" / "deja_vus.json"
 OUT_DIR = ROOT / "data" / "recaps"
-MODEL = "claude-opus-5-5"
 
-client = anthropic.Anthropic()
+
+class ErreurClaude(Exception):
+    pass
+
+
+def claude(prompt: str, schema: type[BaseModel], system: Optional[str] = None,
+           outils: str = "", modele: Optional[str] = None):
+    """Appelle Claude Code en mode non interactif et renvoie la sortie validée par `schema`."""
+    cmd = ["claude", "-p", "--output-format", "json",
+           "--json-schema", json.dumps(schema.model_json_schema()),
+           "--tools", outils]
+    if outils:
+        cmd += ["--allowedTools", outils]
+    if system:
+        cmd += ["--system-prompt", system]
+    if modele:
+        cmd += ["--model", modele]
+    try:
+        proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=1200)
+    except subprocess.TimeoutExpired as err:
+        raise ErreurClaude("délai dépassé") from err
+    try:
+        res = json.loads(proc.stdout)
+    except json.JSONDecodeError as err:
+        raise ErreurClaude(f"sortie illisible : {proc.stderr[-500:] or proc.stdout[-500:]}") from err
+    if res.get("is_error") or res.get("structured_output") is None:
+        raise ErreurClaude(f"{res.get('subtype')} : {str(res.get('result'))[:500]}")
+    return schema.model_validate(res["structured_output"])
 
 
 # ---------- Schémas de sortie ----------
@@ -73,34 +102,22 @@ def recherche_web(cfg: dict) -> List[dict]:
         "quelqu'un pour de l'automatisation de processus ou l'intégration d'agents IA "
         f"(mots-clés : {', '.join(cfg['mots_cles'])}). "
         f"Cherche en priorité sur : {', '.join(rw['sites'])}. "
-        "Fais plusieurs recherches en français et en anglais. Ne garde que les besoins réels et récents "
+        "Priorité à la France et aux entreprises francophones (TPE/PME) : fais d'abord des recherches en "
+        "français (posts LinkedIn, Malt, Codeur, Free-Work, ComeUp), puis complète en anglais "
+        "seulement s'il reste de la place. Ne garde que les besoins réels et récents "
         "(pas d'articles, pas de formations, pas de profils de freelances qui se présentent). "
-        "Donne l'URL exacte de chaque annonce ou post."
+        "Donne l'URL exacte de chaque annonce ou post. Fais au maximum 15 recherches."
     )
-    messages = [{"role": "user", "content": prompt}]
-    for _ in range(5):  # relance si le serveur met le tour en pause (pause_turn)
-        resp = client.beta.messages.parse(
-            model=MODEL,
-            max_tokens=16000,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            output_config={"effort": "medium"},
-            tools=[{"type": "web_search_20260209", "name": "web_search", "max_uses": 15}],
-            messages=messages,
-            output_format=ResultatRecherche,
-        )
-        if resp.stop_reason == "pause_turn":
-            messages = [messages[0], {"role": "assistant", "content": resp.content}]
-            continue
-        if resp.stop_reason == "refusal" or resp.parsed_output is None:
-            print(f"Recherche web : aucun résultat exploitable ({resp.stop_reason})", file=sys.stderr)
-            return []
-        return [
-            {"source": f"web/{t.plateforme}", "url": t.url,
-             "texte": f"{t.titre}\nPublié : {t.date_publication or '?'}\n{t.extrait}"}
-            for t in resp.parsed_output.resultats
-        ]
-    return []
+    try:
+        resultat = claude(prompt, ResultatRecherche, outils="WebSearch", modele=cfg.get("modele"))
+    except ErreurClaude as err:
+        print(f"Recherche web impossible : {err}", file=sys.stderr)
+        return []
+    return [
+        {"source": f"web/{t.plateforme}", "url": t.url,
+         "texte": f"{t.titre}\nPublié : {t.date_publication or '?'}\n{t.extrait}"}
+        for t in resultat.resultats
+    ]
 
 
 def _texte_email(msg: email.message.Message) -> str:
@@ -170,20 +187,9 @@ Pour chaque contenu reçu (annonce, post, e-mail d'alerte pouvant contenir plusi
 Si l'URL de l'opportunité n'apparaît pas dans le contenu, mets l'URL de la source fournie."""
 
 
-def analyser(item: dict, profil: str) -> List[Opportunite]:
-    resp = client.beta.messages.parse(
-        model=MODEL,
-        max_tokens=16000,
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
-        output_config={"effort": "medium"},
-        system=[{"type": "text", "text": SYSTEM.format(profil=profil), "cache_control": {"type": "ephemeral"}}],
-        messages=[{"role": "user", "content": f"Source : {item['source']}\nURL : {item['url']}\n\n{item['texte']}"}],
-        output_format=Analyse,
-    )
-    if resp.stop_reason == "refusal" or resp.parsed_output is None:
-        return []
-    return resp.parsed_output.opportunites
+def analyser(item: dict, profil: str, modele: Optional[str] = None) -> List[Opportunite]:
+    contenu = f"Source : {item['source']}\nURL : {item['url']}\n\n{item['texte']}"
+    return claude(contenu, Analyse, system=SYSTEM.format(profil=profil), modele=modele).opportunites
 
 
 # ---------- Récapitulatif ----------
@@ -247,11 +253,11 @@ def main() -> None:
     urls_vues = set()
     for item in nouveaux:
         try:
-            for o in analyser(item, profil):
+            for o in analyser(item, profil, cfg.get("modele")):
                 if o.score >= cfg["score_minimum"] and o.url not in urls_vues:
                     urls_vues.add(o.url)
                     opps.append(o)
-        except anthropic.APIError as err:
+        except ErreurClaude as err:
             print(f"Analyse impossible pour {item['url']} : {err}", file=sys.stderr)
             continue
         deja_vus.add(cle(item["url"], item["texte"]))

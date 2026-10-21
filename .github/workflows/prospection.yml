@@ -16,10 +16,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - run: pip install -r requirements.txt
+      - run: npm install -g @anthropic-ai/claude-code
       - run: python agent.py
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           EMAIL_ADRESSE: ${{ secrets.EMAIL_ADRESSE }}
           EMAIL_MOT_DE_PASSE_APP: ${{ secrets.EMAIL_MOT_DE_PASSE_APP }}
       # Mémorise les annonces déjà traitées pour ne pas les reproposer
