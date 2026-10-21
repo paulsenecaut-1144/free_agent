@@ -216,13 +216,14 @@ def generer_html(opps: List[Opportunite]) -> str:
   <pre style="white-space:pre-wrap;background:#f6f6f6;padding:12px;border-radius:8px;font-family:inherit">{e(o.message)}</pre>
 </div>""")
     vide = "<p>Aucune nouvelle opportunité pertinente aujourd'hui.</p>"
+    alertes = ""
     if ALERTES:
-        vide += ('<div style="background:#fff3cd;padding:12px;border-radius:8px"><b>⚠️ Problèmes rencontrés :</b><ul>'
+        alertes = ('<div style="background:#fff3cd;padding:12px;border-radius:8px"><b>⚠️ Problèmes rencontrés :</b><ul>'
                  + "".join(f"<li>{html.escape(a)}</li>" for a in ALERTES) + "</ul></div>")
     return f"""<html><body style="font-family:-apple-system,Segoe UI,sans-serif;max-width:720px;margin:auto">
 <h2>🤖 {len(opps)} opportunité(s) à valider — {date.today().strftime('%d/%m/%Y')}</h2>
 <p>Relis, ajuste si besoin, puis copie le message et envoie-le depuis la plateforme.</p>
-{''.join(cartes) or vide}</body></html>"""
+{alertes}{''.join(cartes) or vide}</body></html>"""
 
 
 def envoyer_recap(contenu: str, nb: int) -> None:
