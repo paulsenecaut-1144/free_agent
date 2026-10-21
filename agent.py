@@ -199,6 +199,8 @@ Pour chaque contenu reçu (annonce, post, e-mail d'alerte pouvant contenir plusi
      quotidien, sans engagement de long terme. Reste humble et respectueux du recrutement en cours ;
    - propose 2 ou 3 idées concrètes adaptées à leur cas ;
    - si possible, chiffre le gain en heures gagnées (en estimation prudente, présentée comme telle) ;
+   - présente-toi en une phrase : Business / Data Analyst chez Decathlon (métier actuel) et, en parallèle,
+     ta micro-entreprise créée pour aider les entreprises qui en ont besoin ;
    - cite une expérience pertinente du profil si elle existe (n'invente jamais de références) ;
    - précise de façon naturelle que ce message a été repéré et préparé par son agent IA puis relu par lui,
      comme démonstration de ce qu'il peut mettre en place chez eux ;

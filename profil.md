@@ -5,9 +5,9 @@ N'y mets que des faits vrais : l'agent n'invente rien et ne cite que ce qui est 
 
 ## Qui je suis
 Paul Senecaut, freelance IA, automatisation et data.
-Au quotidien, Business / Data Analyst chez Decathlon : qualifier, structurer et faire parler la donnée
-pour accélérer la prise de décision.
-En parallèle, j'accompagne les dirigeants de TPE/PME et les directions opérationnelles pour intégrer
+Mon métier actuel : Business / Data Analyst chez Decathlon (qualifier, structurer et faire parler la donnée
+pour accélérer la prise de décision).
+En parallèle, j'ai créé ma micro-entreprise pour aider ceux qui en ont besoin : j'accompagne les dirigeants de TPE/PME et les directions opérationnelles pour intégrer
 l'IA et le no-code de manière pragmatique, sans recruter une équipe technique complète.
 Profil Malt : https://www.malt.fr/profile/paulsenecaut
 
