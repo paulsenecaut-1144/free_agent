@@ -3,6 +3,12 @@
 # Modèle Claude utilisé (vide = modèle par défaut de ton abonnement ; ex. "sonnet" pour économiser ton quota)
 modele: ""
 
+# Âge maximum des annonces, en jours (les plus anciennes sont écartées)
+age_max_jours: 14
+
+# Nombre maximum de nouvelles annonces analysées par jour (pour ménager ton quota Claude)
+max_annonces_analysees: 40
+
 # Note minimale (0-10) pour qu'une opportunité apparaisse dans le récapitulatif
 score_minimum: 6
 
@@ -49,6 +55,18 @@ recherche_web:
     - hellowork.com
     - indeed.fr
     - jobteaser.com
+
+# Offres d'emploi France Travail (gratuit, officiel, toujours datées). Nécessite les secrets
+# FRANCE_TRAVAIL_ID et FRANCE_TRAVAIL_SECRET (voir README). Sans eux, cette source est ignorée.
+france_travail:
+  actif: true
+  recherches:
+    - data analyst
+    - business analyst
+    - analyste données
+    - chargé de reporting
+    - power bi
+    - automatisation no-code
 
 # Lecture de ta boîte mail (alertes emploi LinkedIn, propositions de projets Malt, etc.)
 emails:

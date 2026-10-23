@@ -26,6 +26,8 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           EMAIL_ADRESSE: ${{ secrets.EMAIL_ADRESSE }}
           EMAIL_MOT_DE_PASSE_APP: ${{ secrets.EMAIL_MOT_DE_PASSE_APP }}
+          FRANCE_TRAVAIL_ID: ${{ secrets.FRANCE_TRAVAIL_ID }}
+          FRANCE_TRAVAIL_SECRET: ${{ secrets.FRANCE_TRAVAIL_SECRET }}
       # Mémorise les annonces déjà traitées (et le récapitulatif, même en cas d'erreur)
       - if: always()
         run: |

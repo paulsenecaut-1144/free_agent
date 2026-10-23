@@ -14,9 +14,11 @@ import html
 import imaplib
 import json
 import os
+import re
 import smtplib
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from email.header import decode_header, make_header
 from email.mime.text import MIMEText
@@ -24,6 +26,7 @@ from pathlib import Path
 from typing import List, Literal, Optional
 
 import feedparser
+import requests
 import yaml
 from pydantic import BaseModel
 
@@ -42,6 +45,13 @@ ALERTES: List[str] = []  # problèmes rencontrés, affichés dans le récapitula
 def alerte(msg: str) -> None:
     print(msg, file=sys.stderr)
     ALERTES.append(msg)
+
+
+STATS: dict = {}  # compteurs par source, affichés en bas du récapitulatif
+
+
+def compter(cle_stat: str, n: int = 1) -> None:
+    STATS[cle_stat] = STATS.get(cle_stat, 0) + n
 
 
 def claude(prompt: str, schema: type[BaseModel], system: Optional[str] = None,
@@ -77,6 +87,7 @@ class Opportunite(BaseModel):
     categorie: Literal["mission", "recrutement"]
     plateforme: str
     url: str
+    date_publication: str  # AAAA-MM-JJ, ou "inconnue"
     resume_besoin: str
     score: int  # 0-10
     raison_score: str
@@ -90,10 +101,12 @@ class Analyse(BaseModel):
 
 class Trouvaille(BaseModel):
     titre: str
+    entreprise: str
     url: str
     plateforme: str
     extrait: str
-    date_publication: Optional[str]
+    date_publication: str  # AAAA-MM-JJ vérifiée sur la page
+    toujours_en_ligne: bool
 
 
 class ResultatRecherche(BaseModel):
@@ -102,34 +115,112 @@ class ResultatRecherche(BaseModel):
 
 # ---------- Collecte ----------
 
-def recherche_web(cfg: dict) -> List[dict]:
-    """Claude cherche sur le web les annonces et posts récents (sans scraping de LinkedIn)."""
-    rw = cfg["recherche_web"]
+THEMES_WEB = {
+    "missions": "missions freelance et projets ponctuels en automatisation de processus, intégration d'IA, "
+                "chatbots ou dashboards, publiés par des TPE/PME (Malt, Codeur.com, Free-Work, ComeUp, "
+                "Crème de la Crème, LinkedIn) — mots-clés : {mots_cles}",
+    "recrutement": "offres d'emploi de Data Analyst, Business Analyst, chargé de reporting / BI ou profil "
+                   "automatisation en alternance, stage, CDD ou CDI, publiées par des TPE/PME (Welcome to the "
+                   "Jungle, HelloWork, Indeed, JobTeaser, LinkedIn Jobs) — mots-clés : {mots_cles_recrutement}",
+    "posts": "posts LinkedIn publics de dirigeants ou managers de TPE/PME qui disent chercher de l'aide en "
+             "automatisation, IA, no-code ou data (« je cherche un freelance », « qui connaît quelqu'un »…)",
+}
+
+
+def date_valide(texte: str, age_max: int) -> bool:
+    """Vrai si `texte` est une date AAAA-MM-JJ datant de moins de `age_max` jours."""
+    try:
+        d = date.fromisoformat(texte.strip()[:10])
+    except ValueError:
+        return False
+    return date.today() - timedelta(days=age_max) <= d <= date.today()
+
+
+def recherche_web_theme(theme: str, cfg: dict) -> List[dict]:
+    age = cfg["age_max_jours"]
+    sujet = THEMES_WEB[theme].format(mots_cles=", ".join(cfg["mots_cles"]),
+                                     mots_cles_recrutement=", ".join(cfg["mots_cles_recrutement"]))
     prompt = (
-        f"Nous sommes le {date.today().isoformat()}. Cible : TPE et PME françaises (moins de 250 salariés). "
-        "Trouve les annonces et posts publics publiés ces 7 derniers jours, de deux types :\n"
-        "A) Missions freelance ou besoins exprimés en automatisation de processus, intégration d'IA, "
-        f"chatbots ou dashboards (mots-clés : {', '.join(cfg['mots_cles'])}).\n"
-        "B) Offres d'emploi de Data Analyst, Business Analyst, chargé de reporting / BI ou profil "
-        "automatisation en alternance, stage, CDD ou CDI, publiées par des TPE/PME "
-        f"(mots-clés : {', '.join(cfg['mots_cles_recrutement'])}). Ces entreprises ont un besoin data "
-        "et pourraient être intéressées par des missions ponctuelles à la place ou en complément.\n"
-        f"Cherche en priorité sur : {', '.join(rw['sites'])}. "
-        "Fais les recherches en français, en France. Écarte les grands groupes, les cabinets de "
-        "recrutement et les ESN, ainsi que les articles, formations et profils de freelances. "
-        "Donne l'URL exacte de chaque annonce ou post et le nom de l'entreprise si visible. "
-        "Fais au maximum 20 recherches, réparties entre les types A et B."
+        f"Nous sommes le {date.today().isoformat()}. Cible : TPE et PME françaises (moins de 250 salariés).\n"
+        f"Trouve des {sujet}.\n"
+        f"Règle stricte de fraîcheur : uniquement ce qui a été publié depuis le "
+        f"{(date.today() - timedelta(days=age)).isoformat()} (moins de {age} jours). Les moteurs de recherche "
+        "renvoient souvent de vieilles annonces : pour chaque candidat, ouvre la page avec WebFetch, relève la "
+        "date de publication exacte et vérifie que l'annonce est toujours en ligne (pas « expirée », "
+        "« pourvue », « n'est plus disponible », ni redirigée vers une liste). Écarte tout ce dont tu ne "
+        "peux pas confirmer la date.\n"
+        "Utilise des requêtes datées (ex. le mois et l'année en cours) et les filtres « récent » des sites. "
+        "Écarte les grands groupes, cabinets de recrutement, ESN, articles, formations et profils de "
+        "freelances. Vise jusqu'à 12 résultats, avec au maximum 12 recherches et 20 pages ouvertes. "
+        "Donne l'URL exacte de l'annonce (pas une page de résultats de recherche) et la date au format AAAA-MM-JJ."
     )
     try:
-        resultat = claude(prompt, ResultatRecherche, outils="WebSearch", modele=cfg.get("modele"))
+        resultat = claude(prompt, ResultatRecherche, outils="WebSearch,WebFetch", modele=cfg.get("modele"))
     except ErreurClaude as err:
-        alerte(f"Recherche web impossible : {err}")
+        alerte(f"Recherche web « {theme} » impossible : {err}")
         return []
-    return [
-        {"source": f"web/{t.plateforme}", "url": t.url,
-         "texte": f"{t.titre}\nPublié : {t.date_publication or '?'}\n{t.extrait}"}
-        for t in resultat.resultats
-    ]
+    items = []
+    for t in resultat.resultats:
+        if not (t.toujours_en_ligne and date_valide(t.date_publication, age)):
+            compter("annonces trop anciennes ou expirées écartées")
+            continue
+        items.append({"source": f"web/{t.plateforme}", "url": t.url,
+                      "texte": f"{t.titre} — {t.entreprise}\nPublié le : {t.date_publication}\n{t.extrait}"})
+    compter(f"recherche web ({theme})", len(items))
+    return items
+
+
+def recherche_web(cfg: dict) -> List[dict]:
+    """Claude cherche sur le web les annonces et posts récents (sans scraping de LinkedIn)."""
+    with ThreadPoolExecutor(len(THEMES_WEB)) as pool:
+        resultats = pool.map(lambda t: recherche_web_theme(t, cfg), THEMES_WEB)
+    return [item for lot in resultats for item in lot]
+
+
+FT_TOKEN_URL = "https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire"
+FT_SEARCH_URL = "https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search"
+
+
+def grande_entreprise(tranche: str) -> bool:
+    """Vrai si la tranche d'effectif France Travail commence à 250 salariés ou plus."""
+    nombres = [int(n.replace(" ", "")) for n in re.findall(r"\d[\d ]*", tranche or "")]
+    return bool(nombres) and nombres[0] >= 250
+
+
+def lire_france_travail(cfg: dict) -> List[dict]:
+    """Offres d'emploi officielles et datées (API gratuite France Travail, ex-Pôle emploi)."""
+    cid, secret = os.environ.get("FRANCE_TRAVAIL_ID"), os.environ.get("FRANCE_TRAVAIL_SECRET")
+    if not (cid and secret):
+        return []
+    ft = cfg["france_travail"]
+    jeton = requests.post(FT_TOKEN_URL, timeout=30, data={
+        "grant_type": "client_credentials", "client_id": cid, "client_secret": secret,
+        "scope": "api_offresdemploiv2 o2dsoffre"}).json()["access_token"]
+    # L'API n'accepte que certaines valeurs de fraîcheur
+    depuis = min((v for v in (1, 3, 7, 14, 31) if v >= cfg["age_max_jours"]), default=31)
+    offres = {}
+    for mots in ft["recherches"]:
+        r = requests.get(FT_SEARCH_URL, timeout=30, headers={"Authorization": f"Bearer {jeton}"},
+                         params={"motsCles": mots, "publieeDepuis": depuis, "range": "0-49"})
+        if r.status_code == 204:
+            continue
+        r.raise_for_status()
+        for o in r.json().get("resultats", []):
+            offres[o["id"]] = o
+    items = []
+    for o in offres.values():
+        if grande_entreprise(o.get("trancheEffectifEtab", "")):
+            compter("offres France Travail de grandes entreprises écartées")
+            continue
+        url = (o.get("origineOffre") or {}).get("urlOrigine") or \
+            f"https://candidat.francetravail.fr/offres/recherche/detail/{o['id']}"
+        items.append({"source": "france_travail", "url": url, "texte": (
+            f"{o.get('intitule')} — {(o.get('entreprise') or {}).get('nom', 'entreprise non précisée')}\n"
+            f"Publié le : {o.get('dateCreation', '')[:10]} · {o.get('typeContratLibelle', '')} · "
+            f"{(o.get('lieuTravail') or {}).get('libelle', '')} · Effectif : {o.get('trancheEffectifEtab', 'inconnu')}\n"
+            f"{o.get('description', '')}")[:4000]})
+    compter("France Travail", len(items))
+    return items
 
 
 def _texte_email(msg: email.message.Message) -> str:
@@ -207,12 +298,17 @@ Pour chaque contenu reçu (annonce, post, e-mail d'alerte pouvant contenir plusi
    - termine par une proposition simple (échange de 15 minutes) ;
    - ton direct et chaleureux, sans formules creuses, 120 à 180 mots
      (moins de 280 caractères si type_contact = commentaire_post).
-Si l'URL de l'opportunité n'apparaît pas dans le contenu, mets l'URL de la source fournie."""
+Plusieurs contenus peuvent être fournis d'un coup : traite chacun séparément.
+Si l'URL de l'opportunité n'apparaît pas dans le contenu, mets l'URL de la source fournie.
+Relève la date de publication (AAAA-MM-JJ, ou « inconnue »). Note 0 toute annonce publiée il y a plus de
+{age_max} jours, ou qui semble expirée ou pourvue (nous sommes le {aujourdhui})."""
 
 
-def analyser(item: dict, profil: str, modele: Optional[str] = None) -> List[Opportunite]:
-    contenu = f"Source : {item['source']}\nURL : {item['url']}\n\n{item['texte']}"
-    return claude(contenu, Analyse, system=SYSTEM.format(profil=profil), modele=modele).opportunites
+def analyser(lot: List[dict], profil: str, cfg: dict) -> List[Opportunite]:
+    contenu = "\n\n".join(f"### Contenu {n}\nSource : {i['source']}\nURL : {i['url']}\n\n{i['texte']}"
+                          for n, i in enumerate(lot, 1))
+    system = SYSTEM.format(profil=profil, age_max=cfg["age_max_jours"], aujourdhui=date.today().isoformat())
+    return claude(contenu, Analyse, system=system, modele=cfg.get("modele")).opportunites
 
 
 # ---------- Récapitulatif ----------
@@ -223,7 +319,7 @@ def generer_html(opps: List[Opportunite]) -> str:
         e = html.escape
         cartes.append(f"""
 <div style="border:1px solid #ddd;border-radius:10px;padding:16px;margin:16px 0">
-  <div style="font-size:13px;color:#666">{e(o.plateforme)} · {e(o.categorie)} · {e(o.type_contact)} · <b>{o.score}/10</b></div>
+  <div style="font-size:13px;color:#666">{e(o.plateforme)} · {e(o.categorie)} · {e(o.type_contact)} · publié le {e(o.date_publication)} · <b>{o.score}/10</b></div>
   <h3 style="margin:6px 0">{e(o.titre)} — {e(o.entreprise)}</h3>
   <p style="margin:4px 0"><b>Besoin :</b> {e(o.resume_besoin)}</p>
   <p style="margin:4px 0;color:#555"><i>{e(o.raison_score)}</i></p>
@@ -235,10 +331,12 @@ def generer_html(opps: List[Opportunite]) -> str:
     if ALERTES:
         alertes = ('<div style="background:#fff3cd;padding:12px;border-radius:8px"><b>⚠️ Problèmes rencontrés :</b><ul>'
                  + "".join(f"<li>{html.escape(a)}</li>" for a in ALERTES) + "</ul></div>")
+    stats = " · ".join(f"{k} : {v}" for k, v in STATS.items())
     return f"""<html><body style="font-family:-apple-system,Segoe UI,sans-serif;max-width:720px;margin:auto">
 <h2>🤖 {len(opps)} opportunité(s) à valider — {date.today().strftime('%d/%m/%Y')}</h2>
 <p>Relis, ajuste si besoin, puis copie le message et envoie-le depuis la plateforme.</p>
-{alertes}{''.join(cartes) or vide}</body></html>"""
+{alertes}{''.join(cartes) or vide}
+<p style="font-size:12px;color:#888">Sources du jour — {html.escape(stats) or "aucune"}</p></body></html>"""
 
 
 def envoyer_recap(contenu: str, nb: int) -> None:
@@ -263,7 +361,8 @@ def cle(url: str, texte: str) -> str:
 
 def nettoyer_secrets() -> None:
     """Retire espaces et retours à la ligne glissés lors d'un copier-coller (fréquent sur iPad)."""
-    for nom in ("CLAUDE_CODE_OAUTH_TOKEN", "EMAIL_ADRESSE", "EMAIL_MOT_DE_PASSE_APP"):
+    for nom in ("CLAUDE_CODE_OAUTH_TOKEN", "EMAIL_ADRESSE", "EMAIL_MOT_DE_PASSE_APP",
+                "FRANCE_TRAVAIL_ID", "FRANCE_TRAVAIL_SECRET"):
         if os.environ.get(nom):
             os.environ[nom] = "".join(os.environ[nom].split())
 
@@ -281,30 +380,41 @@ def main() -> None:
         web = recherche_web(cfg)
         print(f"Recherche web : {len(web)} résultat(s)")
         items += web
+    if cfg["france_travail"]["actif"]:
+        try:
+            items += lire_france_travail(cfg)
+        except (requests.RequestException, KeyError, ValueError) as err:
+            alerte(f"France Travail inaccessible (vérifie FRANCE_TRAVAIL_ID / FRANCE_TRAVAIL_SECRET) : {err}")
     if cfg["emails"]["actif"]:
         try:
             mails = lire_emails(cfg)
-            print(f"E-mails : {len(mails)} trouvé(s)")
+            compter("e-mails d'alertes", len(mails))
             items += mails
         except (imaplib.IMAP4.error, OSError) as err:
             alerte(f"Lecture des e-mails impossible (vérifie l'adresse et le mot de passe d'application) : {err}")
     items += lire_rss(cfg)
 
     nouveaux = [i for i in items if cle(i["url"], i["texte"]) not in deja_vus]
-    print(f"{len(items)} contenus collectés, {len(nouveaux)} nouveaux")
+    nouveaux = nouveaux[:cfg["max_annonces_analysees"]]
+    print(f"{len(items)} contenus collectés, {len(nouveaux)} nouveaux analysés")
+    compter("nouvelles annonces analysées", len(nouveaux))
 
     opps: List[Opportunite] = []
     urls_vues = set()
-    for item in nouveaux:
-        try:
-            for o in analyser(item, profil, cfg.get("modele")):
+    lots = [nouveaux[i:i + 5] for i in range(0, len(nouveaux), 5)]
+    with ThreadPoolExecutor(3) as pool:
+        futurs = [(lot, pool.submit(analyser, lot, profil, cfg)) for lot in lots]
+        for lot, futur in futurs:
+            try:
+                resultat = futur.result()
+            except ErreurClaude as err:
+                alerte(f"Analyse impossible pour {len(lot)} annonce(s) : {err}")
+                continue
+            for o in resultat:
                 if o.score >= cfg["score_minimum"] and o.url not in urls_vues:
                     urls_vues.add(o.url)
                     opps.append(o)
-        except ErreurClaude as err:
-            alerte(f"Analyse impossible pour {item['url']} : {err}")
-            continue
-        deja_vus.add(cle(item["url"], item["texte"]))
+            deja_vus.update(cle(i["url"], i["texte"]) for i in lot)
 
     opps.sort(key=lambda o: o.score, reverse=True)
     contenu = generer_html(opps)
