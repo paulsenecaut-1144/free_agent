@@ -3,7 +3,12 @@ name: Prospection quotidienne
 on:
   schedule:
     - cron: "37 6 * * 1-5"  # du lundi au vendredi, ~8h40 heure de Paris (UTC)
-  workflow_dispatch: {}      # bouton « Run workflow » pour lancer à la main
+  workflow_dispatch:         # bouton « Run workflow » pour lancer à la main
+    inputs:
+      test_france_travail:
+        description: "Tester seulement la connexion France Travail"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -21,7 +26,7 @@ jobs:
           node-version: "22"
       - run: pip install -r requirements.txt
       - run: npm install -g @anthropic-ai/claude-code
-      - run: python agent.py
+      - run: python agent.py ${{ inputs.test_france_travail && '--test-france-travail' || '' }}
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           EMAIL_ADRESSE: ${{ secrets.EMAIL_ADRESSE }}

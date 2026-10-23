@@ -193,9 +193,12 @@ def lire_france_travail(cfg: dict) -> List[dict]:
     if not (cid and secret):
         return []
     ft = cfg["france_travail"]
-    jeton = requests.post(FT_TOKEN_URL, timeout=30, data={
+    rep = requests.post(FT_TOKEN_URL, timeout=30, data={
         "grant_type": "client_credentials", "client_id": cid, "client_secret": secret,
-        "scope": "api_offresdemploiv2 o2dsoffre"}).json()["access_token"]
+        "scope": "api_offresdemploiv2 o2dsoffre"})
+    if rep.status_code != 200 or "access_token" not in rep.text:
+        raise ValueError(f"connexion refusée (HTTP {rep.status_code}) : {rep.text[:300]}")
+    jeton = rep.json()["access_token"]
     # L'API n'accepte que certaines valeurs de fraîcheur
     depuis = min((v for v in (1, 3, 7, 14, 31) if v >= cfg["age_max_jours"]), default=31)
     offres = {}
@@ -367,7 +370,24 @@ def nettoyer_secrets() -> None:
             os.environ[nom] = "".join(os.environ[nom].split())
 
 
+def tester_france_travail() -> None:
+    """Teste uniquement la source France Travail (sans appeler Claude) et écrit le résultat dans data/."""
+    nettoyer_secrets()
+    cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
+    try:
+        items = lire_france_travail(cfg)
+        bilan = f"OK : {len(items)} offre(s) récupérée(s). {STATS}\n" + "\n".join(i["texte"][:120] for i in items[:10])
+    except (requests.RequestException, KeyError, ValueError) as err:
+        bilan = f"ÉCHEC : {err}"
+    if not os.environ.get("FRANCE_TRAVAIL_ID"):
+        bilan = "ÉCHEC : secret FRANCE_TRAVAIL_ID absent"
+    (ROOT / "data" / "test_france_travail.txt").write_text(bilan)
+    print(bilan)
+
+
 def main() -> None:
+    if "--test-france-travail" in sys.argv:
+        return tester_france_travail()
     nettoyer_secrets()
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
     profil = (ROOT / "profil.md").read_text()
