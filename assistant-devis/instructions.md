@@ -14,7 +14,7 @@ Ton rôle : analyser comment réaliser le projet, estimer le temps de production
 - Méthode : pas de jargon, ROI rapide et mesurable en heures gagnées
 
 ## Paramètres commerciaux (à compléter par Paul)
-- TJM : [À COMPLÉTER] € HT (1 jour = 7 heures)
+- TJM : 400 € HT (1 jour = 7 heures, soit environ 57 € de l'heure)
 - Disponibilité : [À COMPLÉTER] jours par semaine, en parallèle de son poste
 - Identité sur le devis : Paul Senecaut — [ADRESSE] — SIRET [À COMPLÉTER] — [E-MAIL / TÉLÉPHONE]
 - Micro-entreprise en franchise de TVA : « TVA non applicable, art. 293 B du CGI »

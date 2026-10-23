@@ -59,7 +59,7 @@ Objectif : répondre au maximum d'annonces pour décrocher des échanges en visi
   ponctuelles en attendant ou en complément du recrutement
 
 ## Conditions (à compléter)
-- TJM : ...
+- TJM : 400 € HT
 - Remote / déplacements : ...
 - Disponibilité : en parallèle de mon poste (à préciser : jours / semaine)
 
