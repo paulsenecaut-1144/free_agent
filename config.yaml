@@ -59,7 +59,7 @@ recherche_web:
 # Offres d'emploi France Travail (gratuit, officiel, toujours datées). Nécessite les secrets
 # FRANCE_TRAVAIL_ID et FRANCE_TRAVAIL_SECRET (voir README). Sans eux, cette source est ignorée.
 france_travail:
-  actif: true
+  actif: false  # désactivé : l'API « Offres d'emploi » n'est pas proposée à ce compte francetravail.io
   recherches:
     - data analyst
     - business analyst
