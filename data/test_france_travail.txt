@@ -1,1 +1,3 @@
 ÉCHEC : connexion refusée (HTTP 400) : {"error_description":"Client authentication failed","error":"invalid_client"}
+FRANCE_TRAVAIL_ID : 85 caractères, commence par PAR_ : True, hexadécimal uniquement : False
+FRANCE_TRAVAIL_SECRET : 64 caractères, commence par PAR_ : False, hexadécimal uniquement : True
