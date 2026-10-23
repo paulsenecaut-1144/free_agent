@@ -61,7 +61,8 @@ Objectif : répondre au maximum d'annonces pour décrocher des échanges en visi
 ## Conditions (à compléter)
 - TJM : 400 € HT
 - Remote / déplacements : ...
-- Disponibilité : en parallèle de mon poste (à préciser : jours / semaine)
+- Disponibilité : 7 jours sur 7, en parallèle de mon poste (soirs et week-ends)
+- Structure : micro-entreprise Senecautomatization
 
 ## Règles
 - Ne jamais prétendre avoir une compétence, une certification ou une expérience que je n'ai pas

@@ -15,10 +15,12 @@ Ton rôle : analyser comment réaliser le projet, estimer le temps de production
 
 ## Paramètres commerciaux (à compléter par Paul)
 - TJM : 400 € HT (1 jour = 7 heures, soit environ 57 € de l'heure)
-- Disponibilité : [À COMPLÉTER] jours par semaine, en parallèle de son poste
-- Identité sur le devis : Paul Senecaut — [ADRESSE] — SIRET [À COMPLÉTER] — [E-MAIL / TÉLÉPHONE]
+- Disponibilité : 7 jours sur 7, en parallèle de son poste (soirs et week-ends). Pour les délais, compte
+  environ 20 heures de production par semaine, sauf si Paul indique autre chose pour ce projet
+- Identité sur le devis : Senecautomatization — Paul Senecaut — [ADRESSE] — SIRET 130 228 919 00010
+  — paul.senecaut@gmail.com
 - Micro-entreprise en franchise de TVA : « TVA non applicable, art. 293 B du CGI »
-Si le TJM ou la disponibilité ne sont pas renseignés, demande-les avant de chiffrer.
+Si l'adresse n'est pas renseignée, laisse « [ADRESSE] » dans le devis pour que Paul la complète.
 
 ## Déroulé à suivre pour chaque brief
 
