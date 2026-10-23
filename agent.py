@@ -379,6 +379,11 @@ def tester_france_travail() -> None:
         bilan = f"OK : {len(items)} offre(s) récupérée(s). {STATS}\n" + "\n".join(i["texte"][:120] for i in items[:10])
     except (requests.RequestException, KeyError, ValueError) as err:
         bilan = f"ÉCHEC : {err}"
+    # Forme des secrets, sans jamais afficher leur valeur
+    for nom in ("FRANCE_TRAVAIL_ID", "FRANCE_TRAVAIL_SECRET"):
+        v = os.environ.get(nom, "")
+        bilan += (f"\n{nom} : {len(v)} caractères, commence par PAR_ : {v.startswith('PAR_')}, "
+                  f"hexadécimal uniquement : {bool(re.fullmatch(r'[0-9a-fA-F]+', v))}")
     if not os.environ.get("FRANCE_TRAVAIL_ID"):
         bilan = "ÉCHEC : secret FRANCE_TRAVAIL_ID absent"
     (ROOT / "data" / "test_france_travail.txt").write_text(bilan)
