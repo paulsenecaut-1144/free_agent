@@ -49,8 +49,11 @@ dupliquée sur d'autres thèmes.
 Ce message lui-même : l'annonce a été repérée, analysée et la réponse préparée par mon propre agent IA,
 puis relue par moi. C'est exactement le type d'outil que je peux mettre en place chez le client.
 
-## Cibles idéales
-- TPE/PME françaises (moins de 250 salariés) : dirigeants, directions opérationnelles
+## Cibles
+Objectif : répondre au maximum d'annonces pour décrocher des échanges en visio.
+- Toutes les entreprises, en priorité les TPE/PME françaises : dirigeants, directions opérationnelles
+- Grands groupes, ESN, plateformes et intermédiaires : oui aussi
+- Missions data / BI / reporting, même hors de mes outils habituels (je mets en avant mes compétences transférables)
 - Missions freelance ou ponctuelles : automatisation, intégration d'IA, chatbots, dashboards, structuration de données
 - PME qui recrutent un Data / Business Analyst (alternance, stage, CDI…) : je leur propose des missions
   ponctuelles en attendant ou en complément du recrutement
@@ -60,8 +63,8 @@ puis relue par moi. C'est exactement le type d'outil que je peux mettre en place
 - Remote / déplacements : ...
 - Disponibilité : en parallèle de mon poste (à préciser : jours / semaine)
 
-## Ce que je NE veux PAS (l'agent écarte ces annonces)
-- Postuler moi-même à un poste salarié (les offres d'emploi servent seulement à proposer des missions ponctuelles)
-- Grands groupes, cabinets de recrutement, ESN
-- Missions à temps plein sur site incompatibles avec mon poste actuel
+## Règles
+- Ne jamais prétendre avoir une compétence, une certification ou une expérience que je n'ai pas
+- Offres d'emploi salarié : je ne postule pas au poste, je propose des missions ponctuelles
+- Missions à temps plein : je propose un format compatible avec mon poste (une partie du périmètre, quelques jours par mois)
 - Pur développement web/mobile sans lien avec l'automatisation, l'IA ou la data

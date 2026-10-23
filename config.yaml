@@ -7,10 +7,10 @@ modele: ""
 age_max_jours: 14
 
 # Nombre maximum de nouvelles annonces analysées par jour (pour ménager ton quota Claude)
-max_annonces_analysees: 40
+max_annonces_analysees: 100
 
 # Note minimale (0-10) pour qu'une opportunité apparaisse dans le récapitulatif
-score_minimum: 6
+score_minimum: 1
 
 # Mots-clés utilisés pour la recherche web
 mots_cles:

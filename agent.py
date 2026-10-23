@@ -117,13 +117,18 @@ class ResultatRecherche(BaseModel):
 
 THEMES_WEB = {
     "missions": "missions freelance et projets ponctuels en automatisation de processus, intégration d'IA, "
-                "chatbots ou dashboards, publiés par des TPE/PME (Malt, Codeur.com, Free-Work, ComeUp, "
-                "Crème de la Crème, LinkedIn) — mots-clés : {mots_cles}",
+                "chatbots, no-code ou dashboards (Malt, Codeur.com, ComeUp, Crème de la Crème, Collective, "
+                "LinkedIn) — mots-clés : {mots_cles}",
+    "missions_data_bi": "missions freelance en data, BI, reporting, Power BI, Business Objects, SQL, Data / "
+                        "Business Analyst, y compris via des ESN, plateformes et intermédiaires (Free-Work, "
+                        "LeHibou, Freelance-Informatique, Malt, Crème de la Crème, LinkedIn)",
     "recrutement": "offres d'emploi de Data Analyst, Business Analyst, chargé de reporting / BI ou profil "
-                   "automatisation en alternance, stage, CDD ou CDI, publiées par des TPE/PME (Welcome to the "
-                   "Jungle, HelloWork, Indeed, JobTeaser, LinkedIn Jobs) — mots-clés : {mots_cles_recrutement}",
-    "posts": "posts LinkedIn publics de dirigeants ou managers de TPE/PME qui disent chercher de l'aide en "
+                   "automatisation en alternance, stage, CDD ou CDI (Welcome to the Jungle, HelloWork, Indeed, "
+                   "JobTeaser, LinkedIn Jobs) — mots-clés : {mots_cles_recrutement}",
+    "posts": "posts LinkedIn publics de dirigeants, managers ou entrepreneurs qui disent chercher de l'aide en "
              "automatisation, IA, no-code ou data (« je cherche un freelance », « qui connaît quelqu'un »…)",
+    "international": "missions freelance à distance en anglais sur Upwork et autres plateformes : AI automation, "
+                     "AI agents, Make, Zapier, n8n, chatbots, Power BI, data analysis, dashboards",
 }
 
 
@@ -141,7 +146,8 @@ def recherche_web_theme(theme: str, cfg: dict) -> List[dict]:
     sujet = THEMES_WEB[theme].format(mots_cles=", ".join(cfg["mots_cles"]),
                                      mots_cles_recrutement=", ".join(cfg["mots_cles_recrutement"]))
     prompt = (
-        f"Nous sommes le {date.today().isoformat()}. Cible : TPE et PME françaises (moins de 250 salariés).\n"
+        f"Nous sommes le {date.today().isoformat()}. Objectif : un maximum d'annonces auxquelles répondre, "
+        "quelle que soit la taille de l'entreprise (TPE/PME en priorité).\n"
         f"Trouve des {sujet}.\n"
         f"Règle stricte de fraîcheur : uniquement ce qui a été publié depuis le "
         f"{(date.today() - timedelta(days=age)).isoformat()} (moins de {age} jours). Les moteurs de recherche "
@@ -150,8 +156,8 @@ def recherche_web_theme(theme: str, cfg: dict) -> List[dict]:
         "« pourvue », « n'est plus disponible », ni redirigée vers une liste). Écarte tout ce dont tu ne "
         "peux pas confirmer la date.\n"
         "Utilise des requêtes datées (ex. le mois et l'année en cours) et les filtres « récent » des sites. "
-        "Écarte les grands groupes, cabinets de recrutement, ESN, articles, formations et profils de "
-        "freelances. Vise jusqu'à 12 résultats, avec au maximum 12 recherches et 20 pages ouvertes. "
+        "Écarte seulement les articles, formations et profils de freelances qui se présentent. "
+        "Vise jusqu'à 20 résultats, avec au maximum 15 recherches et 25 pages ouvertes. "
         "Donne l'URL exacte de l'annonce (pas une page de résultats de recherche) et la date au format AAAA-MM-JJ."
     )
     try:
@@ -277,16 +283,24 @@ Voici son profil :
 {profil}
 
 Pour chaque contenu reçu (annonce, post, e-mail d'alerte pouvant contenir plusieurs offres) :
-1. Identifie chaque opportunité distincte. Ignore ce qui n'est pas un besoin réel (publicités, newsletters,
-   CDI si le profil les exclut, freelances qui se présentent eux-mêmes).
+L'objectif est de répondre au plus grand nombre d'annonces possible pour décrocher des échanges en visio.
+1. Identifie chaque opportunité distincte. Ignore seulement ce qui n'est pas un besoin réel (publicités,
+   newsletters, articles, freelances qui se présentent eux-mêmes).
 2. Classe-la : « mission » (besoin freelance ou projet) ou « recrutement » (offre d'emploi salarié,
    d'alternance ou de stage, notamment Data / Business Analyst, BI, reporting, automatisation).
-3. Donne une note de 0 à 10 : adéquation avec le profil, clarté du besoin, chance de décrocher une mission.
-   La cible est la TPE/PME française : note au maximum 4 les grands groupes, cabinets de recrutement et ESN,
-   et baisse la note des annonces étrangères. Ne pénalise pas un outil absent du profil s'il est proche
-   de ceux maîtrisés (ex. n8n par rapport à Make/Zapier).
+3. Donne une note de 0 à 10 : la probabilité d'obtenir un échange en visio grâce au message.
+   Toutes les annonces liées à la data, à la BI, à l'automatisation, à l'IA ou au no-code méritent une réponse,
+   même si le profil ne coche pas toutes les cases (temps plein, outil non maîtrisé, certification, grand
+   groupe, ESN, intermédiaire, étranger) : ces écarts baissent un peu la note, sans l'exclure.
+   Les TPE/PME en direct obtiennent les meilleures notes.
 4. Rédige le message que le freelance enverra, en français sauf si l'annonce est dans une autre langue :
    - commence par le besoin précis de l'entreprise (montre que l'annonce a été lue) ;
+   - si l'annonce demande plus que le profil (temps plein, outil ou certification non maîtrisés, années
+     d'expérience), ne prétends jamais avoir une compétence, une certification ou une expérience absente
+     du profil, mais n'énumère pas non plus ce qui te manque : ouvre sur la valeur que tu peux apporter,
+     mets en avant les compétences transférables et propose naturellement un format compatible
+     (une partie du périmètre, quelques jours par mois, un audit ponctuel). L'objectif est simplement
+     d'obtenir l'échange de 15 minutes, ton positif et confiant ;
    - catégorie « recrutement » : ne postule pas au poste. Explique qu'en attendant de recruter, ou en
      complément de la personne recrutée, tu peux prendre en charge des missions ponctuelles sur les sujets
      de l'annonce (tableaux de bord, nettoyage de données, automatisation du reporting…) et les aider au
