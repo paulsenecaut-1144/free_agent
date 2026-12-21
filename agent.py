@@ -335,7 +335,7 @@ def analyser(lot: List[dict], profil: str, cfg: dict) -> List[Opportunite]:
 # ---------- Récapitulatif ----------
 
 def generer_html(opps: List[Opportunite], prospects: Optional[list] = None) -> str:
-    from prospection import carte_prospect
+    from prospection import ECARTES, carte_prospect
     prospects = prospects or []
     cartes = []
     for o in opps:
@@ -365,6 +365,7 @@ def generer_html(opps: List[Opportunite], prospects: Optional[list] = None) -> s
 <h2>🤖 Prospection du {date.today().strftime('%d/%m/%Y')}</h2>
 <p>Relis, ajuste si besoin, puis envoie chaque message toi-même.</p>
 {alertes}{section_prospects}{''.join(cartes) or vide}
+{"<details><summary>Entreprises écartées (" + str(len(ECARTES)) + ")</summary><ul>" + "".join(f"<li>{html.escape(x)}</li>" for x in ECARTES) + "</ul></details>" if ECARTES else ""}
 <p style="font-size:12px;color:#888">Sources du jour — {html.escape(stats) or "aucune"}</p></body></html>"""
 
 

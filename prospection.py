@@ -95,8 +95,10 @@ On te donne la fiche officielle d'une entreprise française. Ta mission :
 3. Repère une opportunité concrète et crédible pour elle, en lien avec une des offres packagées, en
    t'appuyant sur ce que tu as vu (ex. « votre formulaire de devis arrive par e-mail : il pourrait générer le
    devis automatiquement »). Choisis l'offre la plus adaptée.
-4. Note de 0 à 10 le potentiel d'obtenir un échange en visio. Mets 0 si l'entreprise semble fermée, sans
-   activité réelle, ou si aucune offre n'a de sens pour elle.
+4. Note de 0 à 10 le potentiel d'obtenir un échange en visio. Mets 0 seulement si l'entreprise semble
+   fermée ou sans activité réelle, ou si aucune offre n'a de sens pour elle ; dans ce cas, explique
+   pourquoi en une phrase dans « idee ». Une petite structure sans site web peut quand même avoir un
+   besoin : note-la normalement et prépare le message LinkedIn.
 5. Rédige un e-mail de prospection (objet court et concret, 90 à 140 mots) et un message LinkedIn
    (moins de 300 caractères, pour une invitation) :
    - vouvoiement, ton simple et chaleureux, zéro jargon ; s'adresse au dirigeant par son nom s'il est connu ;
@@ -122,6 +124,9 @@ def etudier(e: dict, profil: str, offres: str, cfg: dict) -> Prospect:
                   modele=cfg.get("modele"))
 
 
+ECARTES: List[str] = []  # entreprises étudiées mais écartées, avec la raison, listées en fin de récapitulatif
+
+
 def prospecter(cfg: dict, profil: str, deja_vus: set) -> List[Prospect]:
     offres = (ROOT / "offres.md").read_text()
     entreprises = []
@@ -144,8 +149,11 @@ def prospecter(cfg: dict, profil: str, deja_vus: set) -> List[Prospect]:
                 alerte(f"Étude impossible pour {e.get('nom_complet')} : {err}")
                 continue
             deja_vus.add(f"siren:{e['siren']}")
-            if p.score > 0 and (p.email_contact or p.linkedin_url or p.site_web):
+            if p.score > 0:
                 prospects.append(p)
+            else:
+                compter("entreprises étudiées puis écartées")
+                ECARTES.append(f"{e.get('nom_complet')} ({p.ville or 'ville inconnue'}) : {p.idee}")
     prospects.sort(key=lambda p: p.score, reverse=True)
     return prospects
 
