@@ -45,12 +45,19 @@ La méthode est la même pour n'importe quel sujet (ventes, RH, logistique, mark
 dupliquée sur d'autres thèmes.
 → À citer quand l'annonce parle de dashboard, de reporting, de données à structurer ou d'API.
 
+## Projet client : dashboard de performance pour un club de football
+Livré récemment : un tableau de bord de mesure de la performance des joueurs pour un club de football.
+(Détails à compléter : ce que le club avait avant, ce qui a été livré, en combien de temps, le résultat.)
+→ Référence à citer en priorité pour les clubs sportifs.
+
 ## Autre preuve concrète
 Ce message lui-même : l'annonce a été repérée, analysée et la réponse préparée par mon propre agent IA,
 puis relue par moi. C'est exactement le type d'outil que je peux mettre en place chez le client.
 
 ## Cibles
-Objectif : répondre au maximum d'annonces pour décrocher des échanges en visio.
+Objectif : décrocher des échanges en visio pour des missions ponctuelles (soirs et week-ends, livrable à la fin).
+- Prospection directe : clubs sportifs, artisans, commerces, PME industrielles, cabinets immobiliers ;
+  basé à Lille (priorité Nord / Pas-de-Calais), mais tout est faisable à distance partout en France
 - Toutes les entreprises, en priorité les TPE/PME françaises : dirigeants, directions opérationnelles
 - Grands groupes, ESN, plateformes et intermédiaires : oui aussi
 - Missions data / BI / reporting, même hors de mes outils habituels (je mets en avant mes compétences transférables)
@@ -60,7 +67,7 @@ Objectif : répondre au maximum d'annonces pour décrocher des échanges en visi
 
 ## Conditions (à compléter)
 - TJM : 400 € HT
-- Remote / déplacements : ...
+- Basé à Lille ; à distance partout en France, déplacements possibles dans le Nord / Pas-de-Calais
 - Disponibilité : 7 jours sur 7, en parallèle de mon poste (soirs et week-ends)
 - Structure : micro-entreprise Senecautomatization
 

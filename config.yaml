@@ -41,9 +41,43 @@ mots_cles_recrutement:
   - Power BI
   - assistant automatisation no-code
 
-# Recherche web par Claude (posts LinkedIn publics, Malt, Codeur, Free-Work, etc.)
-recherche_web:
+# Prospection directe : entreprises cibles trouvées dans l'annuaire officiel des entreprises,
+# étudiées une par une, avec un e-mail et un message LinkedIn prêts à envoyer
+prospection:
   actif: true
+  departements_prioritaires: ["59", "62"]  # Nord et Pas-de-Calais
+  part_zone_prioritaire: 0.6  # 60 % des prospects près de Lille, le reste partout en France
+  signature: |
+    Paul Senecaut
+    Senecautomatization — projets data, automatisation et IA
+    paul.senecaut@gmail.com
+  # NAF : codes d'activité INSEE ; effectifs : tranches INSEE (01 = 1-2 salariés, 02 = 3-5, 03 = 6-9,
+  # 11 = 10-19, 12 = 20-49, 21 = 50-99, 22 = 100-199, 31 = 200-249)
+  cibles:
+    - nom: clubs sportifs
+      naf: ["93.12Z"]
+      effectifs: ["01", "02", "03", "11", "12", "21"]
+      par_jour: 4
+    - nom: artisans
+      naf: ["43.21A", "43.22A", "43.22B", "43.32A", "43.33Z", "43.34Z", "43.99C", "81.30Z", "96.02A"]
+      effectifs: ["01", "02", "03", "11", "12"]
+      par_jour: 3
+    - nom: commerces
+      naf: ["47.19B", "47.59A", "47.59B", "47.64Z", "47.71Z", "47.72A", "47.76Z", "47.78C", "47.91B"]
+      effectifs: ["02", "03", "11", "12"]
+      par_jour: 3
+    - nom: PME industrielles
+      section: C
+      effectifs: ["11", "12", "21", "22", "31"]
+      par_jour: 3
+    - nom: cabinets immobiliers
+      naf: ["68.31Z", "68.32A"]
+      effectifs: ["01", "02", "03", "11", "12"]
+      par_jour: 2
+
+# Recherche d'annonces sur le web (désactivée : peu de missions du soir et du week-end sont publiées)
+recherche_web:
+  actif: false
   # Sites à explorer en priorité
   sites:
     - linkedin.com

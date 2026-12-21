@@ -30,6 +30,10 @@ import requests
 import yaml
 from pydantic import BaseModel
 
+# Lancé avec `python agent.py`, ce module s'appelle __main__ : on l'enregistre aussi sous le nom
+# « agent » pour que prospection.py partage les mêmes alertes et compteurs.
+sys.modules.setdefault("agent", sys.modules[__name__])
+
 ROOT = Path(__file__).parent
 SEEN_FILE = ROOT / "data" / "deja_vus.json"
 OUT_DIR = ROOT / "data" / "recaps"
@@ -330,7 +334,9 @@ def analyser(lot: List[dict], profil: str, cfg: dict) -> List[Opportunite]:
 
 # ---------- Récapitulatif ----------
 
-def generer_html(opps: List[Opportunite]) -> str:
+def generer_html(opps: List[Opportunite], prospects: Optional[list] = None) -> str:
+    from prospection import carte_prospect
+    prospects = prospects or []
     cartes = []
     for o in opps:
         e = html.escape
@@ -343,16 +349,22 @@ def generer_html(opps: List[Opportunite]) -> str:
   <p><a href="{e(o.url)}">👉 Ouvrir l'annonce</a></p>
   <pre style="white-space:pre-wrap;background:#f6f6f6;padding:12px;border-radius:8px;font-family:inherit">{e(o.message)}</pre>
 </div>""")
-    vide = "<p>Aucune nouvelle opportunité pertinente aujourd'hui.</p>"
+    vide = "<p>Aucune nouvelle annonce pertinente aujourd'hui.</p>"
+    section_prospects = ""
+    if prospects:
+        section_prospects = (f"<h2>🎯 {len(prospects)} entreprise(s) à contacter</h2>"
+                             "<p>Touche ✉️ pour ouvrir l'e-mail prêt à envoyer, ou 💼 pour LinkedIn.</p>"
+                             + "".join(carte_prospect(p) for p in prospects)
+                             + "<h2>📋 Annonces</h2>")
     alertes = ""
     if ALERTES:
         alertes = ('<div style="background:#fff3cd;padding:12px;border-radius:8px"><b>⚠️ Problèmes rencontrés :</b><ul>'
                  + "".join(f"<li>{html.escape(a)}</li>" for a in ALERTES) + "</ul></div>")
     stats = " · ".join(f"{k} : {v}" for k, v in STATS.items())
     return f"""<html><body style="font-family:-apple-system,Segoe UI,sans-serif;max-width:720px;margin:auto">
-<h2>🤖 {len(opps)} opportunité(s) à valider — {date.today().strftime('%d/%m/%Y')}</h2>
-<p>Relis, ajuste si besoin, puis copie le message et envoie-le depuis la plateforme.</p>
-{alertes}{''.join(cartes) or vide}
+<h2>🤖 Prospection du {date.today().strftime('%d/%m/%Y')}</h2>
+<p>Relis, ajuste si besoin, puis envoie chaque message toi-même.</p>
+{alertes}{section_prospects}{''.join(cartes) or vide}
 <p style="font-size:12px;color:#888">Sources du jour — {html.escape(stats) or "aucune"}</p></body></html>"""
 
 
@@ -363,7 +375,7 @@ def envoyer_recap(contenu: str, nb: int) -> None:
         print("Récapitulatif non envoyé par e-mail (identifiants absents)", file=sys.stderr)
         return
     msg = MIMEText(contenu, "html", "utf-8")
-    msg["Subject"] = f"🤖 Prospection : {nb} opportunité(s) à valider"
+    msg["Subject"] = f"🤖 Prospection : {nb} contact(s) à valider"
     msg["From"], msg["To"] = user, dest
     with smtplib.SMTP_SSL(os.environ.get("SMTP_SERVEUR", "smtp.gmail.com"), 465) as s:
         s.login(user, pwd)
@@ -433,6 +445,11 @@ def main() -> None:
             alerte(f"Lecture des e-mails impossible (vérifie l'adresse et le mot de passe d'application) : {err}")
     items += lire_rss(cfg)
 
+    prospects = []
+    if cfg["prospection"]["actif"]:
+        from prospection import prospecter
+        prospects = prospecter(cfg, profil, deja_vus)
+
     nouveaux = [i for i in items if cle(i["url"], i["texte"]) not in deja_vus]
     nouveaux = nouveaux[:cfg["max_annonces_analysees"]]
     print(f"{len(items)} contenus collectés, {len(nouveaux)} nouveaux analysés")
@@ -456,16 +473,16 @@ def main() -> None:
             deja_vus.update(cle(i["url"], i["texte"]) for i in lot)
 
     opps.sort(key=lambda o: o.score, reverse=True)
-    contenu = generer_html(opps)
+    contenu = generer_html(opps, prospects)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / f"{datetime.now():%Y-%m-%d}.html").write_text(contenu)
     SEEN_FILE.parent.mkdir(parents=True, exist_ok=True)
     SEEN_FILE.write_text(json.dumps(sorted(deja_vus)))
     try:
-        envoyer_recap(contenu, len(opps))
+        envoyer_recap(contenu, len(opps) + len(prospects))
     except (smtplib.SMTPException, OSError) as err:
         alerte(f"Envoi du récapitulatif par e-mail impossible : {err}")
-    print(f"{len(opps)} opportunité(s) retenue(s)")
+    print(f"{len(prospects)} prospect(s) et {len(opps)} annonce(s) retenus")
     if ALERTES:
         sys.exit("Terminé avec des problèmes : " + " | ".join(ALERTES))
 
