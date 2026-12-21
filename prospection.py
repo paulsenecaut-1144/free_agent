@@ -102,7 +102,8 @@ On te donne la fiche officielle d'une entreprise française. Ta mission :
 5. Rédige un e-mail de prospection (objet court et concret, 90 à 140 mots) et un message LinkedIn
    (moins de 300 caractères, pour une invitation) :
    - vouvoiement, ton simple et chaleureux, zéro jargon ; s'adresse au dirigeant par son nom s'il est connu ;
-   - montre en une phrase que tu connais leur activité, puis l'idée concrète et le bénéfice
+   - montre en une phrase que tu as regardé leur activité (« en parcourant votre site, j'ai vu que… »),
+     sans jamais prétendre les connaître personnellement ; puis l'idée concrète et le bénéfice
      (temps gagné, estimation prudente présentée comme telle) ;
    - une référence vraie du profil, si elle est pertinente (le dashboard livré au club de football pour un
      club sportif, le projet LOSC pour la data) ; n'invente jamais de références ;
@@ -114,7 +115,7 @@ On te donne la fiche officielle d'une entreprise française. Ta mission :
    - pas de prix dans le message ;
    - termine l'e-mail par cette signature, puis la ligne de désinscription :
 {signature}
-     « Si vous ne souhaitez plus recevoir de message de ma part, répondez simplement STOP. »
+     Si vous ne souhaitez plus recevoir de message de ma part, répondez simplement STOP.
 Laisse vide (« ») tout champ que tu n'as pas pu vérifier."""
 
 
